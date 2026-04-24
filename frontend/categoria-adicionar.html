@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nova Categoria — CasalApp</title>
+</head>
+
+<body>
+
+  <header>
+    <span>CasalApp</span>
+    <nav>
+      <a href="./categorias-listar.html">Categorias</a>
+      <a href="./transacoes-listar.html">Transações</a>
+    </nav>
+  </header>
+
+  <main>
+    <a href="./categorias-listar.html">← Voltar para categorias</a>
+
+    <h1>Nova Categoria</h1>
+    <p>Organize seus gastos criando categorias personalizadas.</p>
+
+    <div>
+      <div>
+        <label>Nome</label>
+        <input type="text" id="nome" placeholder="Ex: Alimentação">
+      </div>
+
+      <div>
+        <label>Descrição</label>
+        <input type="text" id="descricao" placeholder="Ex: Gastos com comida">
+      </div>
+
+      <div>
+        <label>Cor</label>
+        <input type="color" id="cor" value="#c084fc" oninput="atualizarPreviewCor()">
+        <div id="preview-cor">#c084fc</div>
+      </div>
+
+      <div>
+        <label>Ícone</label>
+        <input type="text" id="icone" placeholder="Ex: 🍔">
+      </div>
+
+      <button id="btn-salvar" onclick="salvarCategoria()">Criar Categoria</button>
+
+      <div id="mensagem"></div>
+    </div>
+
+    <div id="categoria-criada" style="display:none;">
+      <h3>Categoria criada</h3>
+      <div id="preview-card"></div>
+    </div>
+  </main>
+
+  <script src="./service.js"></script>
+  <script>
+    const mensagemEl = document.getElementById("mensagem");
+
+    function atualizarPreviewCor() {
+      const cor = document.getElementById("cor").value;
+      const preview = document.getElementById("preview-cor");
+      preview.textContent = cor;
+    }
+
+    function mostrarMensagem(texto) {
+      mensagemEl.textContent = texto;
+    }
+
+    async function salvarCategoria() {
+      const nome = document.getElementById("nome").value.trim();
+
+      if (!nome) {
+        mostrarMensagem("O nome é obrigatório.");
+        return;
+      }
+
+      const categoria = {
+        nome,
+        descricao: document.getElementById("descricao").value.trim(),
+        cor: document.getElementById("cor").value,
+        icone: document.getElementById("icone").value.trim(),
+      };
+
+      const btn = document.getElementById("btn-salvar");
+      btn.disabled = true;
+      btn.textContent = "Salvando...";
+
+      try {
+        const criada = await criarCategoria(categoria);
+        mostrarMensagem("Categoria criada com sucesso!");
+        exibirCategoriaCriada(criada);
+
+        document.getElementById("nome").value = "";
+        document.getElementById("descricao").value = "";
+        document.getElementById("icone").value = "";
+        document.getElementById("cor").value = "#c084fc";
+        atualizarPreviewCor();
+
+      } catch {
+        mostrarMensagem("Erro ao criar categoria.");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Criar Categoria";
+      }
+    }
+
+    function exibirCategoriaCriada(cat) {
+      const container = document.getElementById("categoria-criada");
+      const card = document.getElementById("preview-card");
+
+      card.innerHTML = `
+        <div>${cat.icone || "📂"}</div>
+        <div>
+          <strong>${cat.nome}</strong><br>
+          <span>${cat.descricao || "Sem descrição"}</span>
+        </div>
+      `;
+
+      container.style.display = "block";
+    }
+
+    atualizarPreviewCor();
+  </script>
+
+</body>
+</html>

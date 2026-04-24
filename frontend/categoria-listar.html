@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Categorias — CasalApp</title>
+</head>
+
+<body>
+
+  <header>
+    <span>CasalApp</span>
+    <nav>
+      <a href="./categorias-listar.html">Categorias</a>
+      <a href="./transacoes-listar.html">Transações</a>
+    </nav>
+  </header>
+
+  <main>
+    <h1>Categorias</h1>
+    <a href="./categoria-adicionar.html">+ Nova Categoria</a>
+
+    <div id="mensagem"></div>
+
+    <table border="1" width="100%">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Ícone</th>
+          <th>Nome</th>
+          <th>Descrição</th>
+          <th>Cor</th>
+          <th>Ações</th>
+        </tr>
+      </thead>
+      <tbody id="tabela-categorias">
+        <tr><td colspan="6">Carregando...</td></tr>
+      </tbody>
+    </table>
+  </main>
+
+  <!-- Modal simples -->
+  <div id="modal-overlay" style="display:none;">
+    <div>
+      <h2>Editar Categoria</h2>
+      <input type="hidden" id="edit-id">
+
+      <div>
+        <label>Nome</label>
+        <input type="text" id="edit-nome">
+      </div>
+
+      <div>
+        <label>Descrição</label>
+        <input type="text" id="edit-descricao">
+      </div>
+
+      <div>
+        <label>Cor</label>
+        <input type="color" id="edit-cor">
+      </div>
+
+      <div>
+        <label>Ícone</label>
+        <input type="text" id="edit-icone">
+      </div>
+
+      <button onclick="fecharModal()">Cancelar</button>
+      <button onclick="salvarEdicao()">Salvar</button>
+    </div>
+  </div>
+
+  <script src="./service.js"></script>
+  <script>
+    const tabela = document.getElementById("tabela-categorias");
+    const mensagemEl = document.getElementById("mensagem");
+    const modalOverlay = document.getElementById("modal-overlay");
+
+    function mostrarMensagem(texto) {
+      mensagemEl.textContent = texto;
+      setTimeout(() => { mensagemEl.textContent = ""; }, 4000);
+    }
+
+    async function carregarCategorias() {
+      tabela.innerHTML = '<tr><td colspan="6">Carregando...</td></tr>';
+      try {
+        const categorias = await listarCategorias();
+        renderizarCategorias(categorias);
+      } catch {
+        mostrarMensagem("Erro ao buscar categorias.");
+        tabela.innerHTML = '';
+      }
+    }
+
+    function renderizarCategorias(categorias) {
+      tabela.innerHTML = "";
+
+      if (categorias.length === 0) {
+        tabela.innerHTML = '<tr><td colspan="6">Nenhuma categoria cadastrada</td></tr>';
+        return;
+      }
+
+      for (const cat of categorias) {
+        const tr = document.createElement("tr");
+
+        tr.innerHTML = `
+          <td>${cat.id}</td>
+          <td>${cat.icone || "-"}</td>
+          <td>${cat.nome}</td>
+          <td>${cat.descricao || "-"}</td>
+          <td>${cat.cor}</td>
+          <td>
+            <button onclick="abrirModal(${cat.id})">Editar</button>
+            <button onclick="excluir(${cat.id})">Excluir</button>
+          </td>
+        `;
+
+        tabela.appendChild(tr);
+      }
+    }
+
+    async function excluir(id) {
+      if (!confirm("Remover categoria #" + id + "?")) return;
+
+      try {
+        await removerCategoria(id);
+        mostrarMensagem("Categoria removida com sucesso.");
+        carregarCategorias();
+      } catch {
+        mostrarMensagem("Erro ao remover categoria.");
+      }
+    }
+
+    async function abrirModal(id) {
+      try {
+        const cat = await buscarCategoriaPorId(id);
+
+        document.getElementById("edit-id").value = cat.id;
+        document.getElementById("edit-nome").value = cat.nome;
+        document.getElementById("edit-descricao").value = cat.descricao || "";
+        document.getElementById("edit-cor").value = cat.cor || "#000000";
+        document.getElementById("edit-icone").value = cat.icone || "";
+
+        modalOverlay.style.display = "block";
+      } catch {
+        mostrarMensagem("Erro ao buscar categoria.");
+      }
+    }
+
+    function fecharModal() {
+      modalOverlay.style.display = "none";
+    }
+
+    async function salvarEdicao() {
+      const id = document.getElementById("edit-id").value;
+
+      const categoria = {
+        nome: document.getElementById("edit-nome").value,
+        descricao: document.getElementById("edit-descricao").value,
+        cor: document.getElementById("edit-cor").value,
+        icone: document.getElementById("edit-icone").value,
+      };
+
+      try {
+        await atualizarCategoria(id, categoria);
+        fecharModal();
+        mostrarMensagem("Categoria atualizada com sucesso.");
+        carregarCategorias();
+      } catch {
+        mostrarMensagem("Erro ao atualizar categoria.");
+      }
+    }
+
+    carregarCategorias();
+  </script>
+
+</body>
+</html>

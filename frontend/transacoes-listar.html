@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Listar Transacoes</title>
+  </head>
+  <body>
+    <h1>Transacoes</h1>
+
+    <button id="buscar-transacoes">Buscar Transacoes</button>
+
+    <h2>Filtros</h2>
+    <label>Categoria: <input type="text" id="filtro-categoria"></label>
+    <label>Valor Min: <input type="number" id="filtro-valor-min" step="0.01"></label>
+    <label>Valor Max: <input type="number" id="filtro-valor-max" step="0.01"></label>
+    <button id="btn-filtrar">Filtrar</button>
+    <button id="btn-limpar">Limpar Filtros</button>
+
+    <p id="mensagem"></p>
+
+    <table border="1">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Descricao</th>
+          <th>Categoria</th>
+          <th>Valor</th>
+          <th>Data</th>
+          <th>Acoes</th>
+        </tr>
+      </thead>
+      <tbody id="tabela-transacoes"></tbody>
+    </table>
+
+    <script src="./service.js"></script>
+    <script>
+      const botaoBuscar = document.getElementById("buscar-transacoes");
+      const tabelaTransacoes = document.getElementById("tabela-transacoes");
+      const mensagem = document.getElementById("mensagem");
+
+      async function carregarTransacoes() {
+        mensagem.textContent = "";
+        try {
+          const transacoes = await listarTransacoes();
+          renderizarTransacoes(transacoes);
+        } catch (error) {
+          mensagem.textContent = "Erro ao buscar transacoes.";
+        }
+      }
+
+      async function visualizar(id) {
+        try {
+          const t = await buscarTransacaoPorId(id);
+          alert("ID: " + t.id + "\nDescricao: " + t.descricao + "\nCategoria: " + t.categoria + "\nValor: " + t.valor + "\nData: " + t.dataTransacao);
+        } catch (error) {
+          mensagem.textContent = "Erro ao buscar transacao.";
+        }
+      }
+
+      async function remover(id) {
+        if (!confirm("Remover transacao #" + id + "?")) return;
+        try {
+          await removerTransacao(id);
+          carregarTransacoes();
+        } catch (error) {
+          mensagem.textContent = "Erro ao remover transacao.";
+        }
+      }
+      // editar transação 
+      async function editar(id) {
+        // try {
+        //   const t = await buscarTransacaoPorId(id);
+        //   alert("ID: " + t.id + "\nDescricao: " + t.descricao + "\nCategoria: " + t.categoria + "\nValor: " + t.valor + "\nData: " + t.dataTransacao);
+        // //     try {
+        // //       await atualizarTransacao(id, categoria);
+        // //       fecharSelect();
+        // //       mostrarMensagem("Categoria atualizada com sucesso.");
+        // //       carregarCategorias();
+        // //     } catch {
+        // //         mostrarMensagem("Erro ao atualizar categoria.");
+        // //       }
+        //     } 
+        //       catch (error) {
+        //         mensagem.textContent = "Erro ao buscar transacao.";
+        //       }
+        // const id = document.getElementById("edit-id").value;
+
+        // const transacao = {
+        //   id: document.getElementById().value,
+        //   descricao: document.getElementById("edit-descricao").value,
+        //   categoria: document.getElementById("edit-categoria").value,
+        //   valor: document.getElementById("edit-valor").value,
+        //   data: document.getElementById("edit-data").value,
+        // };
+
+        // try {
+        //   await atualizarCategoria(id, transacao);
+        //   fecharModal();
+        //   mostrarMensagem("Transacao atualizada com sucesso.");
+        //   carregarCategorias();
+        // } catch {
+        //   mostrarMensagem("Erro ao atualizar transacao.");
+        // }
+         try {
+          const cat = await buscarTransacaoPorId(id);
+
+          document.getElementById("edit-id").value = cat.id;
+          document.getElementById("edit-descricao").value = cat.descricao || "";
+          document.getElementById("edit-categoria").value = cat.categoria || "";
+          document.getElementById("edit-valor").value = cat.valor || "";
+          document.getElementById("edit-data").value = cat.data || "";
+
+          modalOverlay.style.display = "block";
+        } catch {
+            mostrarMensagem("Erro ao buscar transacao.");
+          }
+      }
+
+      function renderizarTransacoes(transacoes) {
+        tabelaTransacoes.innerHTML = "";
+        for (let i = 0; i < transacoes.length; i++) {
+          const transacao = transacoes[i];
+          const linha = document.createElement("tr");
+
+          linha.innerHTML = `
+            <td>${transacao.id}</td>
+            <td>${transacao.descricao}</td>
+            <td>${transacao.categoria}</td>
+            <td>${transacao.valor}</td>
+            <td>${transacao.dataTransacao}</td>
+            <td>
+              <button type="button" onclick="visualizar(${transacao.id})">Visualizar</button>
+              <button type="button" onclick="remover(${transacao.id})">Remover</button>
+              <button type="button" onclick="editar(${transacao.id})">Editar</button>
+            </td>
+          `;
+
+          tabelaTransacoes.appendChild(linha);
+        }
+      }
+
+      async function aplicarFiltros() {
+        mensagem.textContent = "";
+        const categoria = document.getElementById("filtro-categoria").value;
+        const valorMin = document.getElementById("filtro-valor-min").value;
+        const valorMax = document.getElementById("filtro-valor-max").value;
+
+        try {
+          const transacoes = await filtrarTransacoes(categoria, valorMin, valorMax);
+          renderizarTransacoes(transacoes);
+        } catch (error) {
+          mensagem.textContent = "Erro ao filtrar transacoes.";
+        }
+      }
+
+      function limparFiltros() {
+        document.getElementById("filtro-categoria").value = "";
+        document.getElementById("filtro-valor-min").value = "";
+        document.getElementById("filtro-valor-max").value = "";
+        carregarTransacoes();
+      }
+
+      botaoBuscar.addEventListener("click", carregarTransacoes);
+      document.getElementById("btn-filtrar").addEventListener("click", aplicarFiltros);
+      document.getElementById("btn-limpar").addEventListener("click", limparFiltros);
+    </script>
+  </body>
+</html>
